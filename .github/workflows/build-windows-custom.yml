@@ -1,0 +1,51 @@
+name: Build Windows Custom PdfCraft
+
+on:
+  push:
+    branches: [custom-fonts]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout pdfcraft
+        uses: actions/checkout@v4
+
+      - name: Checkout craft-fonts
+        uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+          path: craft-fonts
+
+      - name: Checkout craft-i18n
+        uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-i18n
+          ref: 866aff71dd63d8369eb100b9c432b5af1400c22a
+          path: craft-i18n
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build pdfcraft.exe (release)
+        shell: pwsh
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}\craft-fonts
+          CRAFT_I18N_DIR: ${{ github.workspace }}\craft-i18n
+          CARGO_INCREMENTAL: 0
+        run: |
+          rustc --version
+          cargo build --release --locked --bin pdfcraft
+
+      - name: Upload pdfcraft.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdfcraft-windows-custom
+          path: target/release/pdfcraft.exe
+          retention-days: 14
